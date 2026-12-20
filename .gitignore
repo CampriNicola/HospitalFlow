@@ -1,0 +1,24 @@
+# Build outputs
+bin/
+obj/
+out/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Test / coverage
+TestResults/
+coverage/
+
+# Logs & temp files
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
