@@ -1,4 +1,4 @@
-# Requisiti di Sistema ó HospitalFlow
+# Requisiti di Sistema ‚Äî HospitalFlow
 
 Questo documento raccoglie i requisiti funzionali, non funzionali, i vincoli di dominio e le invarianti di correttezza di **HospitalFlow** (simulatore concorrente e asincrono di pronto soccorso in C# e **.NET 10**).
 
@@ -6,8 +6,8 @@ Questo documento raccoglie i requisiti funzionali, non funzionali, i vincoli di 
 
 **HospitalFlow** simula il funzionamento di un pronto soccorso nell'arco di una giornata accelerata per analizzare e dimostrare in modo pratico i principali problemi dei sistemi concorrenti e asincroni:
 
-- pattern **ProduttoreñConsumatore** con buffer limitato;
-- gestione di **code a priorit‡** con ordinamento FIFO interno;
+- pattern **Produttore‚ÄìConsumatore** con buffer limitato;
+- gestione di **code a priorit√†** con ordinamento FIFO interno;
 - coordinamento di **risorse limitate** (infermieri e medici);
 - prevenzione della **starvation** mediante meccanismi di *aging*;
 - raccolta thread-safe di **metriche e statistiche** di fine giornata;
@@ -19,44 +19,44 @@ Il perimetro riguarda un'applicazione **Console** single-process (senza database
 
 ## 2. Requisiti Funzionali (RF)
 
-### RF-01 ó Generazione pazienti
+### RF-01 ‚Äî Generazione pazienti
 - **RF-01.1**: Generare pazienti in modo asincrono durante la durata configurata della giornata simulata, con intervalli variabili.
-- **RF-01.2**: Assegnare a ogni paziente un identificativo univoco (`PatientId`), l'istante di arrivo, il codice di priorit‡ iniziale (`TriageCode`), e le durate stimate di triage e di visita/trattamento.
-- **RF-01.3**: Supportare una distribuzione configurabile delle probabilit‡ dei codici di priorit‡.
-- **RF-01.4** *(estensione prevista)*: Supportare pi˘ canali di arrivo indipendenti (es. accessi spontanei e ambulanze con priorit‡ o frequenze differenziate).
+- **RF-01.2**: Assegnare a ogni paziente un identificativo univoco (`PatientId`), l'istante di arrivo, il codice di priorit√† iniziale (`TriageCode`), e le durate stimate di triage e di visita/trattamento.
+- **RF-01.3**: Supportare una distribuzione configurabile delle probabilit√† dei codici di priorit√†.
+- **RF-01.4** *(estensione prevista)*: Supportare pi√π canali di arrivo indipendenti (es. accessi spontanei e ambulanze con priorit√† o frequenze differenziate).
 
-### RF-02 ó Sala d'attesa a capacit‡ limitata
+### RF-02 ‚Äî Sala d'attesa a capacit√† limitata
 - **RF-02.1**: Limitare la capienza della sala d'attesa a un valore configurabile `N > 0`.
-- **RF-02.2**: Applicare una politica esplicita di overflow quando la sala Ë piena:
+- **RF-02.2**: Applicare una politica esplicita di overflow quando la sala √® piena:
   - *dirottamento immediato*: il paziente viene indirizzato verso un altro ospedale, marcato come dirottato e conteggiato nelle statistiche;
   - *backpressure/attesa* *(opzione configurabile)*: il produttore attende che si liberi un posto.
 - **RF-02.3**: Verificare capienza e ammissione in modo atomico per impedire il superamento di `N` in caso di arrivi simultanei.
 
-### RF-03 ó Code in base alla priorit‡ e anti-starvation
+### RF-03 ‚Äî Code in base alla priorit√† e anti-starvation
 - **RF-03.1**: Organizzare i pazienti in attesa di visita in base al livello di urgenza effettivo.
-- **RF-03.2**: Garantire rigoroso ordine **FIFO** tra pazienti con la stessa priorit‡ effettiva.
-- **RF-03.3**: Applicare una politica di **aging** (invecchiamento): se un paziente supera la soglia massima di attesa per il proprio codice, la sua priorit‡ viene promossa al livello superiore.
+- **RF-03.2**: Garantire rigoroso ordine **FIFO** tra pazienti con la stessa priorit√† effettiva.
+- **RF-03.3**: Applicare una politica di **aging** (invecchiamento): se un paziente supera la soglia massima di attesa per il proprio codice, la sua priorit√† viene promossa al livello superiore.
 - **RF-03.4**: Tracciare sia il codice originale sia il codice effettivo corrente, oltre al numero e all'istante delle promozioni subite.
 
-### RF-04 ó Gestione di medici e infermieri limitati
+### RF-04 ‚Äî Gestione di medici e infermieri limitati
 - **RF-04.1**: Gestire un pool configurabile di `I` infermieri (dedicati al triage e alla stabilizzazione iniziale).
 - **RF-04.2**: Gestire un pool configurabile di `M` medici (dedicati alla visita e al trattamento).
-- **RF-04.3**: Tracciare lo stato di ogni risorsa (libera/occupata), il paziente assegnato e il tempo cumulativo di lavoro e inattivit‡.
+- **RF-04.3**: Tracciare lo stato di ogni risorsa (libera/occupata), il paziente assegnato e il tempo cumulativo di lavoro e inattivit√†.
 - **RF-04.4** *(estensione prevista)*: Modellare casi critici che richiedono la collaborazione congiunta di medico e infermiere, utilizzando un protocollo privo di deadlock.
 
-### RF-05 ó Ciclo di vita della simulazione
-- **RF-05.1**: Rendere configurabili i parametri principali senza modificare la logica: durata giornata, scala temporale, capacit‡ sala `N`, numero infermieri `I`, numero medici `M`, probabilit‡ codici, soglie di aging e `seed` casuale.
+### RF-05 ‚Äî Ciclo di vita della simulazione
+- **RF-05.1**: Rendere configurabili i parametri principali senza modificare la logica: durata giornata, scala temporale, capacit√† sala `N`, numero infermieri `I`, numero medici `M`, probabilit√† codici, soglie di aging e `seed` casuale.
 - **RF-05.2**: Avviare ed eseguire gli stadi in modo asincrono e non bloccante.
-- **RF-05.3**: Al termine della giornata simulata, fermare i nuovi arrivi ed eseguire il *drain* ordinato dei pazienti gi‡ ammessi prima di chiudere il sistema.
+- **RF-05.3**: Al termine della giornata simulata, fermare i nuovi arrivi ed eseguire il *drain* ordinato dei pazienti gi√† ammessi prima di chiudere il sistema.
 - **RF-05.4**: Supportare l'arresto anticipato pulito su richiesta utente (`Ctrl+C`), rilasciando tutte le risorse e stampando lo stato raggiunto.
 
-### RF-06 ó Statistiche e analisi di fine giornata
+### RF-06 ‚Äî Statistiche e analisi di fine giornata
 Al termine della simulazione il sistema deve produrre un report contenente:
 - **Volumi**: pazienti generati, ammessi, dimessi/trattati, dirottati e rimasti in attesa o in corso.
-- **Tempi per codice di priorit‡**: attesa minima, media e massima (ed eventualmente percentili come p95) e tempo medio di permanenza totale.
+- **Tempi per codice di priorit√†**: attesa minima, media e massima (ed eventualmente percentili come p95) e tempo medio di permanenza totale.
 - **Indicatori di starvation**: numero di promozioni da *aging*, pazienti che hanno superato la soglia critica di attesa, pazienti non ancora serviti a fine giornata.
-- **Efficienza risorse**: percentuale di utilizzo di medici e infermieri, tempo medio di inattivit‡, lunghezza massima delle code, saturazione della sala d'attesa.
-- **Sintesi diagnostica**: segnalazione sintetica di eventuali colli di bottiglia o squilibri tra domanda e capacit‡ (es. triage saturo vs pool medici saturo).
+- **Efficienza risorse**: percentuale di utilizzo di medici e infermieri, tempo medio di inattivit√†, lunghezza massima delle code, saturazione della sala d'attesa.
+- **Sintesi diagnostica**: segnalazione sintetica di eventuali colli di bottiglia o squilibri tra domanda e capacit√† (es. triage saturo vs pool medici saturo).
 
 ---
 
@@ -77,7 +77,7 @@ stateDiagram-v2
     Dimesso --> [*]
 ```
 
-*(Nota: un paziente in `InCodaMedica` puÚ subire una o pi˘ promozioni di priorit‡ per **aging** senza cambiare stato.)*
+*(Nota: un paziente in `InCodaMedica` pu√≤ subire una o pi√π promozioni di priorit√† per **aging** senza cambiare stato.)*
 
 ---
 
@@ -86,12 +86,12 @@ stateDiagram-v2
 | ID | Categoria | Descrizione |
 | --- | --- | --- |
 | **RNF-01** | **Correttezza concorrente** | Thread-safety garantita su sala d'attesa, code, pool risorse e statistiche: nessuna race condition, perdita, duplicazione o doppia assegnazione. |
-| **RNF-02** | **Assenza di deadlock e livelock** | Progresso garantito finchÈ esistono pazienti in attesa e risorse libere; nessun ciclo di attesa circolare nÈ riassegnazione sterile continua. |
-| **RNF-03** | **Equit‡ (Fairness)** | Sotto carico sostenuto i codici a bassa priorit‡ non devono restare bloccati indefinitamente. |
+| **RNF-02** | **Assenza di deadlock e livelock** | Progresso garantito finch√© esistono pazienti in attesa e risorse libere; nessun ciclo di attesa circolare n√© riassegnazione sterile continua. |
+| **RNF-03** | **Equit√† (Fairness)** | Sotto carico sostenuto i codici a bassa priorit√† non devono restare bloccati indefinitamente. |
 | **RNF-04** | **Efficienza asincrona** | Utilizzo esclusivo di operazioni asincrone non bloccanti (`async/await`); vietati `Thread.Sleep` e attese sincrone nei task asincroni. |
-| **RNF-05** | **Riproducibilit‡** | Supporto a un `seed` configurabile per riprodurre identicamente gli scenari e confrontare configurazioni diverse. |
-| **RNF-06** | **Osservabilit‡** | Output console ordinato, leggibile e thread-safe, gestito da un unico componente di presentazione. |
-| **RNF-07** | **Manutenibilit‡ ed estensibilit‡** | Architettura modulare coerente con principi **DDD** e **SOLID**, con chiara separazione tra dominio, scheduling, simulazione, telemetria e UI. |
+| **RNF-05** | **Riproducibilit√†** | Supporto a un `seed` configurabile per riprodurre identicamente gli scenari e confrontare configurazioni diverse. |
+| **RNF-06** | **Osservabilit√†** | Output console ordinato, leggibile e thread-safe, gestito da un unico componente di presentazione. |
+| **RNF-07** | **Manutenibilit√† ed estensibilit√†** | Architettura modulare coerente con principi **DDD** e **SOLID**, con chiara separazione tra dominio, scheduling, simulazione, telemetria e UI. |
 | **RNF-08** | **Resilienza e shutdown pulito** | Nessuna eccezione silenziosa nei task in background; propagazione sistematica del `CancellationToken` e rilascio garantito delle risorse. |
 
 ---
@@ -103,16 +103,16 @@ Al termine di ogni esecuzione (sia completa sia interrotta) devono essere rispet
 1. **Conservazione dei pazienti**:
    `Generati == Dimessi + Dirottati + Rimasti (in attesa o in corso)`
 2. **Rispetto della capienza**: il numero di pazienti presenti contemporaneamente nella sala d'attesa non deve mai superare `N`.
-3. **Mutua esclusione sulle risorse**: uno stesso infermiere o medico non puÚ seguire pi˘ di un paziente nello stesso istante.
-4. **Unicit‡ dell'elaborazione**: ogni paziente ammesso attraversa al massimo una volta lo stadio di triage e al massimo una volta quello di trattamento.
-5. **Ordine FIFO locale**: a parit‡ di priorit‡ effettiva, un paziente arrivato prima in coda viene servito prima di uno arrivato dopo.
-6. **Validit‡ delle metriche**: nessuna attesa o durata negativa; `min <= media <= max` per ogni codice di priorit‡ con almeno un campione.
+3. **Mutua esclusione sulle risorse**: uno stesso infermiere o medico non pu√≤ seguire pi√π di un paziente nello stesso istante.
+4. **Unicit√† dell'elaborazione**: ogni paziente ammesso attraversa al massimo una volta lo stadio di triage e al massimo una volta quello di trattamento.
+5. **Ordine FIFO locale**: a parit√† di priorit√† effettiva, un paziente arrivato prima in coda viene servito prima di uno arrivato dopo.
+6. **Validit√† delle metriche**: nessuna attesa o durata negativa; `min <= media <= max` per ogni codice di priorit√† con almeno un campione.
 
 ---
 
-## 6. Decisioni di dominio da confermare prima dell'implementazione
+## 6. Decisioni di dominio
 
-1. **Scala dei codici di triage**: 4 livelli classici (Bianco, Verde, Giallo, Rosso) oppure scala a 5 livelli (Bianco, Verde, Azzurro, Arancione, Rosso).
-2. **Politica di overflow della sala d'attesa**: dirottamento immediato come comportamento predefinito oppure attesa esterna (*backpressure*).
-3. **Collaborazione MedicoñInfermiere**: stadi sempre disaccoppiati (infermiere per triage, poi medico per visita) oppure acquisizione congiunta sui codici critici.
-4. **Modalit‡ di visualizzazione console**: log cronologico degli eventi in streaming oppure dashboard riepilogativa aggiornata periodicamente, seguita dal report finale dettagliato.
+1. **Scala dei codici di triage** *(confermata)*: scala a **5 livelli** (`White`, `Green`, `LightBlue`, `Orange`, `Red` ‚Äî Bianco, Verde, Azzurro, Arancione, Rosso).
+2. **Politica di overflow della sala d'attesa**: dirottamento immediato come comportamento predefinito oppure attesa esterna (*backpressure*, entrambi supportati tramite `IAdmissionPolicy`).
+3. **Collaborazione Medico‚ÄìInfermiere** *(confermata)*: stadi disaccoppiati come modalit√† predefinita (`DoctorOnlyStaffingPolicy`), con modalit√† **opzionale** di collaborazione congiunta Medico‚ÄìInfermiere (`CriticalCaseCollaborationPolicy` + `CollaborativeTreatmentService`) per i codici critici, acquisendo le risorse sempre nell'ordine globale `Nurse -> Doctor`.
+4. **Modalit√† di visualizzazione console** *(da confermare)*: log cronologico degli eventi in streaming oppure dashboard riepilogativa aggiornata periodicamente, seguita dal report finale dettagliato.
